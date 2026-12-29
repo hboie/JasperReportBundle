@@ -5,12 +5,11 @@ namespace Hboie\JasperReportBundle;
 use Jaspersoft\Dto\ImportExport\ExportTask;
 use Jaspersoft\Dto\ImportExport\ImportTask;
 use Jaspersoft\Dto\ImportExport\TaskState;
-use Symfony\Component\Filesystem\Filesystem;
 
 class ImportExportService
 {
     /**
-     * @var \Jaspersoft\Service\ReportService $jaserReportService
+     * @var \Jaspersoft\Service\ImportExportService $jasperImportExportService
      */
     private $jasperImportExportService;
 
@@ -42,7 +41,7 @@ class ImportExportService
      */
     public function getExportState($id)
     {
-        return $this->getExportState($id);
+        return $this->jasperImportExportService->getExportState($id);
     }
 
     /**

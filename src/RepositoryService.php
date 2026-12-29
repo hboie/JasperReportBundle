@@ -24,7 +24,7 @@ class RepositoryService
      * @param \Jaspersoft\Service\Criteria\RepositorySearchCriteria $criteria
      * @return \Jaspersoft\Service\Result\SearchResourcesResult
      */
-    public function searchResources(\Jaspersoft\Service\Criteria\RepositorySearchCriteria $criteria = null)
+    public function searchResources(?\Jaspersoft\Service\Criteria\RepositorySearchCriteria $criteria = null)
     {
         return $this->jaserRepositoryService->searchResources($criteria);
     }
