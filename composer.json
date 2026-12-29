@@ -17,9 +17,25 @@
     "symfony/console": "^6.4 || ^7.0",
     "hboie/jasper-rest-client": "*"
   },
+  "require-dev": {
+    "phpunit/phpunit": "^10.5 || ^11.0"
+  },
   "autoload": {
     "psr-4": {
       "Hboie\\JasperReportBundle\\": "src/"
     }
-  }
+  },
+  "autoload-dev": {
+    "psr-4": {
+      "Hboie\\JasperReportBundle\\Tests\\": "tests/"
+    }
+  },
+  "repositories": [
+    {
+      "type": "path",
+      "url": "../JasperRestClient"
+    }
+  ],
+  "minimum-stability": "dev",
+  "prefer-stable": true
 }

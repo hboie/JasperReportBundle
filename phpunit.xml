@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<phpunit xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         bootstrap="vendor/autoload.php"
+         colors="true">
+    <php>
+        <!-- Connection of the JasperReports Server test instance used by the
+             integration tests; override via shell environment if needed. -->
+        <env name="JASPER_HOST" value="http://localhost:8080/jasperserver"/>
+        <env name="JASPER_USER" value="jasperadmin"/>
+        <env name="JASPER_PASSWORD" value="jasperadmin"/>
+    </php>
+    <testsuites>
+        <testsuite name="JasperReportBundle Tests">
+            <directory>tests</directory>
+        </testsuite>
+    </testsuites>
+</phpunit>
