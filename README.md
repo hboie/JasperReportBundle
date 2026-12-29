@@ -1,205 +1,185 @@
 # JasperReportBundle
 
-The JasperReportBundle requires jaspersoft/rest-client and provides an JasperReport-Client as service in the Symfony service container.
+A Symfony bundle that integrates the JasperReports Server REST client
+[hboie/jasper-rest-client](https://github.com/hboie/JasperRestClient) into the
+Symfony service container. It provides services for running reports, accessing
+the repository and importing/exporting resources, plus console commands for
+common repository tasks.
 
-[Installation with Symfony Flex (4 / 5)](#installation_4_5)<br>
-[Basic Usage in Symfony 4 / 5](#basic_usage_4_5)<br>
-[Installation with Symfony 2 / 3](#installation_2_3)<br>
-[Basic Usage in Symfony 2 / 3](#basic_usage_2_3)<br>
+## Requirements
+
+- PHP >= 8.1
+- Symfony 6.4 or 7.x
+- A running JasperReports Server (REST API `rest_v2`)
+
+For older Symfony versions (2–5), use the releases up to v1.x of this bundle.
+
+[Installation](#installation)<br>
+[Configuration](#configuration)<br>
+[Basic Usage](#basic_usage)<br>
 [Search Resource Command](#search_resource_command)<br>
 [Export Resource Command](#export_resource_command)<br>
 [Import Resource Command](#import_resource_command)<br>
 [Copying Resources between different Servers](#copying_resources)<br>
-[Additional Configuration Options](#configuration)<br>
 
-## <a name="installation_4_5"></a>Installation with Symfony Flex (4 / 5) 
+## <a name="installation"></a>Installation
 
-1 Add bundle to <code>composer.json</code>:
-```shel
-    composer require hboie/jasper_report_bundle
-```
-2 The Bundle will be registred automatically and by executing the recipe the configuration 
-file <code>jasper-report.yaml</code>
-will be created in the <code>config/packages</code> directory and the corresponding entries
-in the <code>.env</code> file will be made
+Add the bundle to your project:
 
-3 Change the standard setting in the file <code>jasper-report.yaml</code>
-
-```yml
-    hboie_jasper_report:
-        host:      'http://localhost:8080/jasperserver'
-        username:  '%env(HBOIE_JASPER_REPORT_USERNAME)%'
-        password:  '%env(HBOIE_JASPER_REPORT_PASSWORD)%'
-        org_id:    '%env(HBOIE_JASPER_REPORT_ORGID)%'
+```shell
+composer require hboie/jasper-report-bundle
 ```
 
-and in the <code>.env</code> file
+If the bundle is not registered automatically by Symfony Flex, add it to
+`config/bundles.php`:
+
+```php
+return [
+    // ...
+    Hboie\JasperReportBundle\HboieJasperReportBundle::class => ['all' => true],
+];
+```
+
+## <a name="configuration"></a>Configuration
+
+Create the configuration file `config/packages/hboie_jasper_report.yaml`:
+
+```yaml
+hboie_jasper_report:
+    host:      '%env(HBOIE_JASPER_REPORT_HOST)%'
+    username:  '%env(HBOIE_JASPER_REPORT_USERNAME)%'
+    password:  '%env(HBOIE_JASPER_REPORT_PASSWORD)%'
+    org_id:    '%env(HBOIE_JASPER_REPORT_ORGID)%'
+```
+
+and the corresponding entries in your `.env` (local values belong in
+`.env.local`, which is not committed):
 
 ```
+HBOIE_JASPER_REPORT_HOST=http://localhost:8080/jasperserver
 HBOIE_JASPER_REPORT_USERNAME=jasperadmin
 HBOIE_JASPER_REPORT_PASSWORD=jasperadmin
 HBOIE_JASPER_REPORT_ORGID=
 ```
 
-## <a name="basic_usage_4_5"></a>Basic Usage in Symfony 4 / 5
+`host` is required; `username`, `password` and `org_id` are optional
+(`org_id` is only relevant for multi-tenant/commercial editions).
 
-The bundle supports autowiring, so you can access the report-service directly in your controller, e.g.
+Additional options:
+
+```yaml
+hboie_jasper_report:
+    # ...
+    timeout: 50    # timeout for REST requests (in seconds)
+```
+
+## <a name="basic_usage"></a>Basic Usage
+
+The bundle supports autowiring, so you can type-hint the services directly in
+your controllers or services:
+
 ```php
-    use Symfony\Component\HttpFoundation\Request;
-    use Hboie\JasperReportBundle\ReportService;
+use Hboie\JasperReportBundle\ReportService;
+use Symfony\Component\HttpFoundation\Response;
 
-    public function reportAction(Request $request, ReportService $reportService)
-    {
-        $report = $reportService->runReport('/reports/TestReport', 'pdf');
+public function report(ReportService $reportService): Response
+{
+    $report = $reportService->runReport('/reports/TestReport', 'pdf');
 
-        $response = new Response($report);
-        $response->headers->set('Content-type', 'application/pdf');
-        $response->headers->set('Content-Disposition', 'inline; filename=Report.pdf');
-        $response->headers->set('Cache-Control', 'must-revalidate');
+    $response = new Response($report);
+    $response->headers->set('Content-type', 'application/pdf');
+    $response->headers->set('Content-Disposition', 'inline; filename=Report.pdf');
+    $response->headers->set('Cache-Control', 'must-revalidate');
 
-        return $response;
-    }
+    return $response;
+}
 ```
 
-## <a name="installation_2_3"></a>Installation with Symfony 2 / 3
+Available services (with autowiring aliases):
 
-1 Add bundle to <code>composer.json</code>:
-```shel
-    composer require hboie/jasper_report_bundle
-```
-2 Register bundle in <code>app/AppKernel.php</code>:
-```php
-    $bundle = [
-            ...
-    new Hboie\JasperReportBundle\HboieJasperReportBundle(),
-            ...
-    ];
-```
-3 Add parameter to <code>app/config/config.yml</code>
-```yml
-    hboie_jasper_report:
-        host:      "%jasper_host%"
-        username:  "%jasper_user%"
-        password:  "%jasper_password%"
-        org_id:    "%jasper_org_id%"
-```
-4 Add a dummy configuration in <code>app/config/paramters.yml.dist</code>
-```yml
-    jasper_host: http://localhost:8080/jasperserver
-    jasper_user: jasperadmin
-    jasper_password: jasperadmin
-    jasper_org_id:
-```
-5 Add your own configuration in <code>app/config/paramters.yml</code>
+| Service ID | Class | Purpose |
+|---|---|---|
+| `jasperreport.client` | `Jaspersoft\Client\Client` | Direct access to the underlying REST client |
+| `jasperreport.reportservice` | `Hboie\JasperReportBundle\ReportService` | Run reports, read input controls |
+| `jasperreport.repositoryservice` | `Hboie\JasperReportBundle\RepositoryService` | Search/read/write repository resources |
+| `jasperreport.importexportservice` | `Hboie\JasperReportBundle\ImportExportService` | Import/export resources as ZIP archives |
 
-## <a name="basic_usage_2_3"></a>Basic Usage in Symfony 2 / 3
-
-You can now access the <code>Client</code> object via the Symfony service <code>jasperreport.client</code>:
-```php
-    $client = $this->get('jasperreport.client');
-```
-or directly access the <code>ReportService</code> using the Symfony service <code>jasperreport.reportservice</code>:
-```php
-    $report = $this->get('jasperreport.reportservice')->runReport('/reports/TestReport', 'pdf');
-```
-So a controller giving back a pdf-report would look like
-```php
-    public function reportAction(Request $request)
-    {
-        $report = $this->get('jasperreport.reportservice')->runReport('/reports/TestReport', 'pdf');
-
-        $response = new Response($report);
-        $response->headers->set('Content-type', 'application/pdf');
-        $response->headers->set('Content-Disposition', 'inline; filename=Report.pdf');
-        $response->headers->set('Cache-Control', 'must-revalidate');
-
-        return $response;
-    }
-```
+The connection to the JasperReports Server is created lazily on first use, so
+simply booting the application (or running unrelated console commands) does not
+open a connection.
 
 ## <a name="search_resource_command"></a>Search Resource Command
 
-With the <code>jasper:repository:search</code> you can search resources on the JaserReport server
+With `jasper:repository:search` you can search resources on the JasperReports
+server:
 
-```
-    php bin/console jasper:repository:search <Citeria> <Detail>
+```shell
+php bin/console jasper:repository:search <Criteria> <Detail>
 ```
 
 **Criteria:** search criteria<br>
 **Detail:** show details (optional)<br>
-If no detail-value is given, only the uri of the resources will be listed. If an detail value greater 
-than 0 is given, full data will be displayed.
- 
+If no detail value is given, only the URIs of the resources will be listed. If
+a detail value greater than 0 is given, full data will be displayed.
+
 ## <a name="export_resource_command"></a>Export Resource Command
 
-With the <code>jasper:export:resource</code> command, a given resource will be exported 
-from the JasperServer and downloaded to an zip-archive file.
+With the `jasper:export:resource` command, a given resource will be exported
+from the JasperReports server and downloaded to a ZIP archive file:
 
-```
-    php bin/console jasper:export:resource <UriOfResource> <Filename> <SkipDependentResources>
+```shell
+php bin/console jasper:export:resource <UriOfResource> <Filename> <SkipDependentResources>
 ```
 
-**UriOfResource:** uri of the resouce that should be downloaded<br>
+**UriOfResource:** URI of the resource that should be downloaded<br>
 **Filename:** filename of the local target file<br>
-**SkipDependentResources:** if set to "true", dependent resource, e.g. the database 
-connection of a report will be skipped.<br>
+**SkipDependentResources:** if set to "true", dependent resources, e.g. the
+database connection of a report, will be skipped.<br>
 
 ## <a name="import_resource_command"></a>Import Resource Command
 
-With the <code>jasper:import:resource</code> command, a previously exported resource 
-can be imported to a JasperServer.
+With the `jasper:import:resource` command, a previously exported resource can
+be imported to a JasperReports server:
 
-```
-    php bin/console jasper:import:resource <Filename> <IncludebrokenDependencies>
+```shell
+php bin/console jasper:import:resource <Filename> <IncludebrokenDependencies>
 ```
 
 **Filename:** filename of the local import file<br>
-**IncludebrokenDependencies:** if set to "true", for resources with broken dependencies
-(e.g. exported with the option <code>SkipDependentResources</code>) the import process
-attempts to import the resource by resolving dependencies with local resources.<br>
+**IncludebrokenDependencies:** if set to "true", for resources with broken
+dependencies (e.g. exported with the option `SkipDependentResources`) the
+import process attempts to import the resource by resolving dependencies with
+local resources.<br>
 
 ## <a name="copying_resources"></a>Copying Resources between different Servers
 
-You can use the export and import resources commands to copy resources from 
-one server to another, e.g. between different stages of
-an application. Use the <code>SkipDependentResources</code> option when exporting a 
-resource and the <code>IncludebrokenDependencies</code> option when importing it 
-on the second server to avoid that the database connection is overwritten on 
-the target server.
+You can use the export and import resource commands to copy resources from one
+server to another, e.g. between different stages of an application. Use the
+`SkipDependentResources` option when exporting a resource and the
+`IncludebrokenDependencies` option when importing it on the second server to
+avoid that the database connection is overwritten on the target server.
 
-Take care that the export and import keys on both servers are adjusted. 
-Read https://community.jaspersoft.com/documentation/tibco-jasperreports-server-security-guide/v7/using-custom-keys
-for further information on how to use customs keys.
+Take care that the export and import keys on both servers are adjusted. Read
+https://community.jaspersoft.com/documentation/tibco-jasperreports-server-security-guide/v7/using-custom-keys
+for further information on how to use custom keys.
 
-Create key store
+Create key store:
 
-```
-    keytool -genseckey -keystore ./mystore -storetype jceks -storepass <storepass> -keyalg AES -keysize 128 -alias importExportEncSecret -keypass <keypass>
-```
-
-Copy store to JasperServer's buildomatic directory
-
-```
-    cp ./mystore /opt/jasperreports-server-cp-7.8.0/buildomatic/
+```shell
+keytool -genseckey -keystore ./mystore -storetype jceks -storepass <storepass> -keyalg AES -keysize 128 -alias importExportEncSecret -keypass <keypass>
 ```
 
-Go to the buildomatic directory as root user and import key to JasperServer
+Copy store to JasperReports server's buildomatic directory:
 
-```
-    ./js-import.sh --input-key --keystore ./mystore --storepass <storepass> --keyalias importExportEncSecret --keypass <keypass>
-```
-
-Restart the JasperServer application or reboot the server
-
-## <a name="configuration"></a>Additional Configuration Options
-
-```yml
-    hboie_jasper_report:
-        host:      'http://localhost:8080/jasperserver'
-        username:  '%env(HBOIE_JASPER_REPORT_USERNAME)%'
-        password:  '%env(HBOIE_JASPER_REPORT_PASSWORD)%'
-        org_id:    '%env(HBOIE_JASPER_REPORT_ORGID)%'
-        timeout:   50
+```shell
+cp ./mystore /opt/jasperreports-server-cp-7.8.0/buildomatic/
 ```
 
-**timeout:** timeout for REST-request (in seconds)
+Go to the buildomatic directory as root user and import the key to the
+JasperReports server:
+
+```shell
+./js-import.sh --input-key --keystore ./mystore --storepass <storepass> --keyalias importExportEncSecret --keypass <keypass>
+```
+
+Restart the JasperReports server application or reboot the server.
