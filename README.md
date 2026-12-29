@@ -151,6 +151,40 @@ dependencies (e.g. exported with the option `SkipDependentResources`) the
 import process attempts to import the resource by resolving dependencies with
 local resources.<br>
 
+## <a name="tests"></a>Tests
+
+The bundle ships with a PHPUnit test suite (`tests/`):
+
+- **Wiring tests** (`BundleInitializationTest`) boot a minimal Symfony kernel
+  and verify the container configuration, service wiring, autowiring aliases
+  and command registration. They do **not** connect to a JasperReports Server
+  (the client is created lazily) and can run anywhere.
+- **Command integration tests** (`CommandIntegrationTest`) run the console
+  commands against a real JasperReports Server. If the server is not
+  reachable, these tests are skipped automatically. They write to the
+  repository, so do _not_ run them against a production server!
+
+A suitable disposable test server can be set up with Docker using
+[hboie/docker-jasperserver-ce](https://github.com/hboie/docker-jasperserver-ce)
+and [hboie/jasperserver-ce-deploy](https://github.com/hboie/jasperserver-ce-deploy).
+Any default installation is sufficient – the sample data (`JRS_LOAD_SAMPLES`)
+is **not** required, the tests only use the `/reports` folder that every
+installation provides.
+
+The connection settings default to `http://localhost:8080/jasperserver` with
+`jasperadmin`/`jasperadmin` and can be overridden via the environment
+variables `JASPER_HOST`, `JASPER_USER` and `JASPER_PASSWORD` (see
+`phpunit.xml`).
+
+Running the tests requires the sibling checkout of
+[hboie/jasper-rest-client](https://github.com/hboie/JasperRestClient) (the
+`composer.json` references it as a path repository at `../JasperRestClient`):
+
+```shell
+composer install
+vendor/bin/phpunit
+```
+
 ## <a name="copying_resources"></a>Copying Resources between different Servers
 
 You can use the export and import resource commands to copy resources from one
